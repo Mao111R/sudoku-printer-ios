@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>数独生成工具</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* 移动端优化 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      overscroll-behavior: none;
+    }
+    input[type="text"] {
+      -webkit-appearance: none;
+      border-radius: 0;
+    }
+    /* 按钮触摸优化 */
+    button {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* 启动加载画面 */
+    #loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.3s ease-out;
+    }
+
+    #loading-screen.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-logo {
+      font-size: 48px;
+      font-weight: bold;
+      color: white;
+      margin-bottom: 40px;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      animation: logo-bounce 1s ease-in-out infinite;
+    }
+
+    .loading-spinner {
+      width: 60px;
+      height: 60px;
+      border: 4px solid rgba(255, 255, 255, 0.3);
+      border-top: 4px solid white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .loading-text {
+      margin-top: 30px;
+      color: white;
+      font-size: 16px;
+      opacity: 0.9;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes logo-bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.9; }
+      50% { opacity: 0.5; }
+    }
+
+    /* 主内容初始隐藏 */
+    #main-content {
+      opacity: 0;
+      transition: opacity 0.3s ease-in;
+    }
+
+    #main-content.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- 启动加载画面 -->
+  <div id="loading-screen">
+    <div class="loading-logo">数独</div>
+    <div class="loading-spinner"></div>
+    <div class="loading-text">加载中...</div>
+  </div>
+
+  <!-- 主内容 -->
+  <div id="main-content">
+  <div class="container">
+    <header>
+      <h1>数独生成工具</h1>
+      <p class="subtitle">自动生成数独题目，支持导出PDF</p>
+    </header>
+
+    <div class="controls">
+      <div class="control-group">
+        <label for="size">网格尺寸：</label>
+        <select id="size">
+          <option value="3">3 x 3</option>
+          <option value="4">4 x 4</option>
+          <option value="5" selected>5 x 5</option>
+          <option value="6">6 x 6</option>
+          <option value="7">7 x 7</option>
+          <option value="8">8 x 8</option>
+          <option value="9">9 x 9</option>
+          <option value="10">10 x 10</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="difficulty">难度等级：</label>
+        <select id="difficulty">
+          <option value="easy">简单</option>
+          <option value="medium" selected>中等</option>
+          <option value="hard">困难</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="count">生成数量：</label>
+        <select id="count">
+          <option value="1">1道</option>
+          <option value="2">2道</option>
+          <option value="3">3道</option>
+          <option value="4">4道</option>
+          <option value="5" selected>5道</option>
+          <option value="10">10道</option>
+        </select>
+      </div>
+
+      <button id="generate-btn" class="btn btn-primary">生成新题目</button>
+      <button id="show-solution-btn" class="btn btn-secondary">显示答案</button>
+      <button id="export-puzzle-btn" class="btn btn-export">导出题目PDF</button>
+      <button id="export-solution-btn" class="btn btn-export-solution">导出答案PDF</button>
+
+      <div class="zoom-controls">
+        <button id="zoom-out-btn" class="btn btn-zoom" title="缩小">-</button>
+        <span id="zoom-display" class="zoom-display">100%</span>
+        <button id="zoom-in-btn" class="btn btn-zoom" title="放大">+</button>
+        <button id="zoom-reset-btn" class="btn btn-zoom" title="重置">↺</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="section">
+        <div id="sudoku-grid"></div>
+      </div>
+
+      <div class="section" id="solution-section" style="display: none;">
+        <div id="solution-grid"></div>
+      </div>
+    </div>
+
+    <!-- 自定义数字键盘 -->
+    <div id="number-keypad" class="number-keypad">
+      <div class="keypad-title">输入数字</div>
+      <div id="keypad-buttons" class="keypad-buttons"></div>
+      <button id="keypad-clear" class="btn btn-secondary keypad-clear-btn">清除</button>
+    </div>
+
+    <!-- 胜利画面 -->
+    <div id="victory-screen" class="victory-screen">
+      <div class="victory-content">
+        <div class="victory-icon">🏆</div>
+        <h2 id="victory-title" class="victory-title">真厉害，还要继续挑战吗</h2>
+        <p id="victory-message" class="victory-message"></p>
+        <div class="victory-buttons">
+          <button id="victory-end-btn" class="btn btn-secondary victory-btn">结束</button>
+          <button id="victory-next-btn" class="btn btn-primary victory-btn">更高挑战</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <p>规则：每行、每列及每个区域内数字不重复 | 提示：数独可能有多种解法，标准答案仅供参考</p>
+    </footer>
+  </div>
+  </div>
+
+  <script src="renderer.js"></script>
+  <script>
+    // 页面加载完成后隐藏加载画面
+    window.addEventListener('load', function() {
+      setTimeout(function() {
+        const loadingScreen = document.getElementById('loading-screen');
+        const mainContent = document.getElementById('main-content');
+
+        if (loadingScreen && mainContent) {
+          loadingScreen.classList.add('fade-out');
+          mainContent.classList.add('visible');
+
+          setTimeout(function() {
+            loadingScreen.remove();
+          }, 300);
+        }
+      }, 500);
+    });
+  </script>
+</body>
+</html>

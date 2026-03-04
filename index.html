@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数独生成工具</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎯 数独生成工具</h1>
+      <p class="subtitle">自动生成数独题目，支持导出PDF</p>
+    </header>
+
+    <div class="controls">
+      <div class="control-group">
+        <label for="size">网格尺寸：</label>
+        <select id="size">
+          <option value="3">3 x 3</option>
+          <option value="4">4 x 4</option>
+          <option value="5" selected>5 x 5</option>
+          <option value="6">6 x 6</option>
+          <option value="7">7 x 7</option>
+          <option value="8">8 x 8</option>
+          <option value="9">9 x 9</option>
+          <option value="10">10 x 10</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="difficulty">难度等级：</label>
+        <select id="difficulty">
+          <option value="easy">简单</option>
+          <option value="medium" selected>中等</option>
+          <option value="hard">困难</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="count">生成数量：</label>
+        <select id="count">
+          <option value="1">1道</option>
+          <option value="2">2道</option>
+          <option value="3">3道</option>
+          <option value="4">4道</option>
+          <option value="5" selected>5道</option>
+          <option value="10">10道</option>
+        </select>
+      </div>
+
+      <button id="generate-btn" class="btn btn-primary">🔄 生成新题目</button>
+      <button id="show-solution-btn" class="btn btn-secondary">👁️ 显示答案</button>
+      <button id="export-puzzle-btn" class="btn btn-export">📄 导出题目PDF</button>
+      <button id="export-solution-btn" class="btn btn-export-solution">📋 导出答案PDF</button>
+
+      <div class="zoom-controls">
+        <button id="zoom-out-btn" class="btn btn-zoom" title="缩小">
+          <span class="zoom-icon">➖</span>
+          <span class="zoom-text">-</span>
+        </button>
+        <span id="zoom-display" class="zoom-display">100%</span>
+        <button id="zoom-in-btn" class="btn btn-zoom" title="放大">
+          <span class="zoom-icon">➕</span>
+          <span class="zoom-text">+</span>
+        </button>
+        <button id="zoom-reset-btn" class="btn btn-zoom" title="重置">↺</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="section">
+        <div id="sudoku-grid"></div>
+      </div>
+
+      <div class="section" id="solution-section" style="display: none;">
+        <div id="solution-grid"></div>
+      </div>
+    </div>
+
+    <footer>
+      <p>规则：每行、每列及每个区域内数字不重复 | 提示：数独可能有多种解法，标准答案仅供参考</p>
+    </footer>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
